@@ -1,4 +1,5 @@
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import numpy as np
 import os
@@ -62,95 +63,18 @@ def format_val(val, decimals=1):
         return "-"
 
 def generate_html_report(date_str, pitcher, splits_html, arsenal_html, movement_plot_html, 
-                         plot_pre2k, plot_2k, plot_whiff, plot_damage, json_data):
+                         plot_pre2k, plot_2k, plot_whiff, plot_damage, json_data,
+                         pages_to_include="Both Pages"):
     logo_b64 = get_base64_image("Logo.png")
     img_tag = f'<img src="data:image/png;base64,{logo_b64}" style="height: 50px;">' if logo_b64 else ''
     
-    html = f"""
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Gasoline Alley Team Report</title>
-        <!-- Tailwind CSS -->
-        <script src="https://cdn.tailwindcss.com"></script>
-        <!-- Google Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Teko:wght@500;700&display=swap" rel="stylesheet">
-        
-        <script>
-            tailwind.config = {{
-                theme: {{
-                    extend: {{
-                        fontFamily: {{
-                            sans: ['Inter', 'sans-serif'],
-                            display: ['Teko', 'sans-serif'],
-                        }},
-                        colors: {{
-                            brand: {{
-                                dark: '#0B0F19',
-                                panel: 'rgba(30, 41, 59, 0.6)',
-                                border: 'rgba(255, 255, 255, 0.1)',
-                                accent: '#E53E3E',
-                            }}
-                        }}
-                    }}
-                }}
-            }}
-        </script>
-        <style>
-            /* --- PAGE 1 STYLES --- */
-            body {{ margin: 0; padding: 0; background-color: #FFFFFF; }}
-            .page-1-wrapper {{ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 20px; background-color: #FFFFFF; color: #000000; min-height: 100vh; }}
-            .page-border {{ border: 4px solid #000000; padding: 25px; box-sizing: border-box; }}
-            .header-container {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #D71920; padding-bottom: 10px; margin-bottom: 15px; }}
-            h2.p1-title {{ text-align: center; margin: 0; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }}
-            .section-title {{ text-align: center; text-transform: uppercase; font-size: 16px; margin-top: 15px; margin-bottom: 5px; font-weight: bold; }}
-            table.p1-table {{ width: 100%; border-collapse: collapse; margin-bottom: 15px; text-align: center; font-size: 12px; }}
-            table.p1-table th, table.p1-table td {{ border: 1px solid #ddd; padding: 8px; }}
-            table.p1-table th {{ background-color: #000000; border-bottom: 3px solid #D71920; }}
-            .header-red {{ color: #D71920; }}
-            .header-white {{ color: #FFFFFF; }}
-            table.p1-table tr:nth-child(even) {{ background-color: #F0F0F0; }}
-            .plot-container {{ display: flex; justify-content: center; margin-top: 10px; }}
-            .grid-table {{ border: none; box-shadow: none; width: 90%; margin: 0 auto 5px auto; table-layout: fixed; border-collapse: separate; border-spacing: 10px 0; }}
-            .grid-table td {{ border: none; padding: 0; text-align: center; vertical-align: middle; }}
-            .pitcher-view-text {{ text-align: center; color: #A9A9A9; font-size: 11px; font-style: italic; margin-top: 10px; }}
-
-            /* --- PAGE 2 STYLES --- */
-            .page-2-wrapper {{ background-color: #0B0F19; color: #ffffff; min-height: 100vh; padding: 24px; font-family: 'Inter', sans-serif; }}
-            .glass-panel {{ background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3); }}
-            .metric-box {{ display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 1rem; text-align: center; transition: all 0.3s ease; }}
-            .goal-pass {{ border-left: 4px solid #22c55e; box-shadow: inset 2px 0 10px rgba(34, 197, 94, 0.1); }}
-            .goal-fail {{ border-left: 4px solid #ef4444; box-shadow: inset 2px 0 10px rgba(239, 68, 68, 0.1); }}
-            .text-pass {{ color: #4ade80; }}
-            .text-fail {{ color: #f87171; }}
-            .progress-ring__circle {{ transform: rotate(-90deg); transform-origin: 50% 50%; }}
-            table.p2-table {{ border-collapse: separate; border-spacing: 0; width: 100%; }}
-            table.p2-table th, table.p2-table td {{ padding: 0.75rem 1rem; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.05); }}
-            table.p2-table th {{ font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; font-weight: 600; }}
-            table.p2-table tr:last-child td {{ border-bottom: none; }}
-
-            /* --- Strict Print CSS --- */
-            @media print {{
-                * {{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }}
-                @page {{ margin: 10mm; }}
-                .no-print {{ display: none !important; }}
-                .page-2-wrapper {{ background-color: #0B0F19 !important; }}
-                .page2-title {{ background: none !important; -webkit-text-fill-color: #ffffff !important; color: #ffffff !important; }}
-                .glass-panel {{ background-color: #1e293b !important; border: 1px solid #334155 !important; box-shadow: none !important; }}
-                .metric-box {{ background-color: #1e293b !important; }}
-                .goal-pass {{ border-left: 4px solid #22c55e !important; }}
-                .goal-fail {{ border-left: 4px solid #ef4444 !important; }}
-                .text-pass {{ color: #4ade80 !important; }}
-                .text-fail {{ color: #f87171 !important; }}
-                .grid {{ display: grid !important; }}
-                .break-inside-avoid {{ break-inside: avoid; }}
-            }}
-        </style>
-    </head>
-    <body>
-        
+    include_p1 = pages_to_include in ["Page 1", "Both Pages"]
+    include_p2 = pages_to_include in ["Page 2", "Both Pages"]
+    
+    # Sets the default filename when saving as PDF from the print dialog
+    pdf_title = f"{pitcher} {date_str} Trackman Pitching Report"
+    
+    page_1_section = f"""
         <!-- ==================== PAGE 1: DASHBOARD REPORT ==================== -->
         <div class="page-1-wrapper">
             <div class="page-border">
@@ -183,10 +107,11 @@ def generate_html_report(date_str, pitcher, splits_html, arsenal_html, movement_
                 <div class="pitcher-view-text">*All location plots are displayed from a pitcher's view.</div>
             </div>
         </div>
+    """ if include_p1 else ""
 
-        <!-- ==================== PAGE BREAK ==================== -->
-        <div style="page-break-before: always;"></div>
+    page_break_section = '<div style="page-break-before: always;"></div>' if (include_p1 and include_p2) else ""
 
+    page_2_section = f"""
         <!-- ==================== PAGE 2: GASOLINE ALLEY REPORT CARD ==================== -->
         <div class="page-2-wrapper font-sans">
             <div id="reportContainer" class="max-w-7xl mx-auto">
@@ -586,6 +511,95 @@ def generate_html_report(date_str, pitcher, splits_html, arsenal_html, movement_
             const reportData = {json_data};
             processData(reportData);
         </script>
+    """ if include_p2 else ""
+
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{pdf_title}</title>
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <!-- Google Fonts -->
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Teko:wght@500;700&display=swap" rel="stylesheet">
+        
+        <script>
+            tailwind.config = {{
+                theme: {{
+                    extend: {{
+                        fontFamily: {{
+                            sans: ['Inter', 'sans-serif'],
+                            display: ['Teko', 'sans-serif'],
+                        }},
+                        colors: {{
+                            brand: {{
+                                dark: '#0B0F19',
+                                panel: 'rgba(30, 41, 59, 0.6)',
+                                border: 'rgba(255, 255, 255, 0.1)',
+                                accent: '#E53E3E',
+                            }}
+                        }}
+                    }}
+                }}
+            }}
+        </script>
+        <style>
+            /* --- PAGE 1 STYLES --- */
+            body {{ margin: 0; padding: 0; background-color: #FFFFFF; }}
+            .page-1-wrapper {{ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 20px; background-color: #FFFFFF; color: #000000; min-height: 100vh; }}
+            .page-border {{ border: 4px solid #000000; padding: 25px; box-sizing: border-box; }}
+            .header-container {{ display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #D71920; padding-bottom: 10px; margin-bottom: 15px; }}
+            h2.p1-title {{ text-align: center; margin: 0; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }}
+            .section-title {{ text-align: center; text-transform: uppercase; font-size: 16px; margin-top: 15px; margin-bottom: 5px; font-weight: bold; }}
+            table.p1-table {{ width: 100%; border-collapse: collapse; margin-bottom: 15px; text-align: center; font-size: 12px; }}
+            table.p1-table th, table.p1-table td {{ border: 1px solid #ddd; padding: 8px; }}
+            table.p1-table th {{ background-color: #000000; border-bottom: 3px solid #D71920; }}
+            .header-red {{ color: #D71920; }}
+            .header-white {{ color: #FFFFFF; }}
+            table.p1-table tr:nth-child(even) {{ background-color: #F0F0F0; }}
+            .plot-container {{ display: flex; justify-content: center; margin-top: 10px; }}
+            .grid-table {{ border: none; box-shadow: none; width: 90%; margin: 0 auto 5px auto; table-layout: fixed; border-collapse: separate; border-spacing: 10px 0; }}
+            .grid-table td {{ border: none; padding: 0; text-align: center; vertical-align: middle; }}
+            .pitcher-view-text {{ text-align: center; color: #A9A9A9; font-size: 11px; font-style: italic; margin-top: 10px; }}
+
+            /* --- PAGE 2 STYLES --- */
+            .page-2-wrapper {{ background-color: #0B0F19; color: #ffffff; min-height: 100vh; padding: 24px; font-family: 'Inter', sans-serif; }}
+            .glass-panel {{ background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3); }}
+            .metric-box {{ display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 1rem; text-align: center; transition: all 0.3s ease; }}
+            .goal-pass {{ border-left: 4px solid #22c55e; box-shadow: inset 2px 0 10px rgba(34, 197, 94, 0.1); }}
+            .goal-fail {{ border-left: 4px solid #ef4444; box-shadow: inset 2px 0 10px rgba(239, 68, 68, 0.1); }}
+            .text-pass {{ color: #4ade80; }}
+            .text-fail {{ color: #f87171; }}
+            .progress-ring__circle {{ transform: rotate(-90deg); transform-origin: 50% 50%; }}
+            table.p2-table {{ border-collapse: separate; border-spacing: 0; width: 100%; }}
+            table.p2-table th, table.p2-table td {{ padding: 0.75rem 1rem; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.05); }}
+            table.p2-table th {{ font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; font-weight: 600; }}
+            table.p2-table tr:last-child td {{ border-bottom: none; }}
+
+            /* --- Strict Print CSS --- */
+            @media print {{
+                * {{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }}
+                @page {{ margin: 10mm; }}
+                .no-print {{ display: none !important; }}
+                .page-2-wrapper {{ background-color: #0B0F19 !important; }}
+                .page2-title {{ background: none !important; -webkit-text-fill-color: #ffffff !important; color: #ffffff !important; }}
+                .glass-panel {{ background-color: #1e293b !important; border: 1px solid #334155 !important; box-shadow: none !important; }}
+                .metric-box {{ background-color: #1e293b !important; }}
+                .goal-pass {{ border-left: 4px solid #22c55e !important; }}
+                .goal-fail {{ border-left: 4px solid #ef4444 !important; }}
+                .text-pass {{ color: #4ade80 !important; }}
+                .text-fail {{ color: #f87171 !important; }}
+                .grid {{ display: grid !important; }}
+                .break-inside-avoid {{ break-inside: avoid; }}
+            }}
+        </style>
+    </head>
+    <body>
+        {page_1_section}
+        {page_break_section}
+        {page_2_section}
     </body>
     </html>
     """
@@ -736,7 +750,7 @@ with tab_dash:
         pitchers = sorted(df_all['Pitcher'].dropna().unique())
         
         st.markdown("<br>", unsafe_allow_html=True)
-        col_p, col_d = st.columns(2)
+        col_p, col_d, col_pg = st.columns([2, 2, 1.5])
         with col_p:
             selected_pitcher = st.selectbox("Select Pitcher", pitchers)
         
@@ -745,6 +759,9 @@ with tab_dash:
         
         with col_d:
             selected_dates = st.multiselect("Select Date(s)", dates, default=dates)
+
+        with col_pg:
+            page_selection = st.selectbox("Select Page(s) to View & Print", ["Both Pages", "Page 1", "Page 2"])
             
         if selected_pitcher and selected_dates:
             df = pitcher_df[pitcher_df['Date'].isin(selected_dates)].copy()
@@ -752,15 +769,12 @@ with tab_dash:
             date_str = ", ".join(selected_dates) if len(selected_dates) <= 2 else f"{selected_dates[0]} to {selected_dates[-1]}"
             title_str = f"{date_str} {selected_pitcher} Post Outing Report"
             
-            st.markdown(f"<h2 class='report-header'>{title_str}</h2>", unsafe_allow_html=True)
-            
             # --- SPLITS TABLE CALCS ---
-            st.markdown("<div class='section-title'>SPLITS PERFORMANCE</div>", unsafe_allow_html=True)
-            
             def calc_splits(data, name):
                 if data.empty:
                     return f"<tr><td><b>{name}</b></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0% (0/0)</td><td>0%</td></tr>"
                 
+                data = data.copy()
                 data['PA_ID'] = data['Inning'].astype(str) + "_" + data['PAofInning'].astype(str)
                 batters_faced = data['PA_ID'].nunique()
                 
@@ -808,11 +822,8 @@ with tab_dash:
 </table>
 </div>
 """
-            st.markdown(splits_html_full, unsafe_allow_html=True)
             
             # --- ARSENAL PERFORMANCE TABLE CALCS ---
-            st.markdown("<div class='section-title'>ARSENAL PERFORMANCE</div>", unsafe_allow_html=True)
-            
             arsenal_rows = []
             if 'TaggedPitchType' in df.columns:
                 pitch_types = df['TaggedPitchType'].dropna().unique()
@@ -875,11 +886,8 @@ with tab_dash:
 </table>
 </div>
 """
-            st.markdown(arsenal_html_full, unsafe_allow_html=True)
             
             # --- MOVEMENT PLOT (PLOTLY) ---
-            st.markdown("<div class='section-title'>PITCH MOVEMENT PLOT</div>", unsafe_allow_html=True)
-            
             fig_mov = go.Figure()
             fig_mov.add_hline(y=0, line_dash="dash", line_color=BLACK, opacity=0.4)
             fig_mov.add_vline(x=0, line_dash="dash", line_color=BLACK, opacity=0.4)
@@ -922,17 +930,9 @@ with tab_dash:
             fig_mov.update_xaxes(showline=True, linewidth=2, linecolor=BLACK, mirror=True)
             fig_mov.update_yaxes(showline=True, linewidth=2, linecolor=BLACK, mirror=True)
 
-            col_plot1, col_plot2, col_plot3 = st.columns([1, 2, 1])
-            with col_plot2:
-                st.plotly_chart(fig_mov, use_container_width=True)
-
             plotly_html_mov = fig_mov.to_html(full_html=False, include_plotlyjs='cdn')
             
-            st.markdown("---")
-            
             # --- LOCATION PLOTS ---
-            st.markdown("<div class='section-title'>PITCH LOCATION PLOTS</div>", unsafe_allow_html=True)
-            
             df_pre2k = df[df['Strikes'].fillna(0) < 2]
             df_2k = df[df['Strikes'] == 2]
             df_whiff = df[df['PitchCall'] == 'StrikeSwinging']
@@ -950,32 +950,100 @@ with tab_dash:
             fig_whiff = create_location_plot(df_whiff, "Whiff")
             fig_damage = create_location_plot(df_damage, "Damage")
             
-            col_spacer1, col_loc1, col_loc2, col_loc3, col_loc4, col_spacer2 = st.columns([1, 3, 3, 3, 3, 1])
-            with col_loc1: st.plotly_chart(fig_pre2k, use_container_width=True)
-            with col_loc2: st.plotly_chart(fig_2k, use_container_width=True)
-            with col_loc3: st.plotly_chart(fig_whiff, use_container_width=True)
-            with col_loc4: st.plotly_chart(fig_damage, use_container_width=True)
-                
-            st.markdown("<div class='pitcher-view-text'>*All location plots are displayed from a pitcher's view.</div>", unsafe_allow_html=True)
-            
             plotly_html_pre2k = fig_pre2k.to_html(full_html=False, include_plotlyjs=False)
             plotly_html_2k = fig_2k.to_html(full_html=False, include_plotlyjs=False)
             plotly_html_whiff = fig_whiff.to_html(full_html=False, include_plotlyjs=False)
             plotly_html_damage = fig_damage.to_html(full_html=False, include_plotlyjs=False)
-            
-            # --- PDF / PRINT EXPORT (Pages 1 & 2) ---
-            st.markdown("<br>", unsafe_allow_html=True)
-            
+
             # Serialize DataFrame to JSON for Page 2 Script
             json_data = df.fillna("").to_json(orient="records")
+
+            # --- RENDER PAGE 1 IN DASHBOARD ---
+            if page_selection in ["Page 1", "Both Pages"]:
+                st.markdown(f"<h2 class='report-header'>{title_str}</h2>", unsafe_allow_html=True)
+                
+                st.markdown("<div class='section-title'>SPLITS PERFORMANCE</div>", unsafe_allow_html=True)
+                st.markdown(splits_html_full, unsafe_allow_html=True)
+                
+                st.markdown("<div class='section-title'>ARSENAL PERFORMANCE</div>", unsafe_allow_html=True)
+                st.markdown(arsenal_html_full, unsafe_allow_html=True)
+                
+                st.markdown("<div class='section-title'>PITCH MOVEMENT PLOT</div>", unsafe_allow_html=True)
+                col_plot1, col_plot2, col_plot3 = st.columns([1, 2, 1])
+                with col_plot2:
+                    st.plotly_chart(fig_mov, use_container_width=True)
+                
+                st.markdown("---")
+                
+                st.markdown("<div class='section-title'>PITCH LOCATION PLOTS</div>", unsafe_allow_html=True)
+                col_spacer1, col_loc1, col_loc2, col_loc3, col_loc4, col_spacer2 = st.columns([1, 3, 3, 3, 3, 1])
+                with col_loc1: st.plotly_chart(fig_pre2k, use_container_width=True)
+                with col_loc2: st.plotly_chart(fig_2k, use_container_width=True)
+                with col_loc3: st.plotly_chart(fig_whiff, use_container_width=True)
+                with col_loc4: st.plotly_chart(fig_damage, use_container_width=True)
+                    
+                st.markdown("<div class='pitcher-view-text'>*All location plots are displayed from a pitcher's view.</div>", unsafe_allow_html=True)
+
+            # --- RENDER PAGE 2 IN DASHBOARD ---
+            if page_selection in ["Page 2", "Both Pages"]:
+                if page_selection == "Both Pages":
+                    st.markdown("---")
+                page2_preview_html = generate_html_report(
+                    date_str, selected_pitcher, splits_html_full, arsenal_html_full, 
+                    plotly_html_mov, plotly_html_pre2k, plotly_html_2k, plotly_html_whiff, plotly_html_damage,
+                    json_data, pages_to_include="Page 2"
+                )
+                components.html(page2_preview_html, height=1300, scrolling=True)
+            
+            # --- PRINT TO PDF BUTTON ---
+            st.markdown("<br>", unsafe_allow_html=True)
             
             report_html = generate_html_report(
                 date_str, selected_pitcher, splits_html_full, arsenal_html_full, 
-                plotly_html_mov, plotly_html_pre2k, plotly_html_2k, plotly_html_whiff, plotly_html_damage, json_data
+                plotly_html_mov, plotly_html_pre2k, plotly_html_2k, plotly_html_whiff, plotly_html_damage,
+                json_data, pages_to_include=page_selection
             )
             
             b64_html = base64.b64encode(report_html.encode('utf-8')).decode()
-            col_btn1, col_btn2, col_btn3 = st.columns([1, 2, 1])
-            with col_btn2:
-                href = f'<a href="data:text/html;base64,{b64_html}" download="{title_str}.html" class="download-btn" style="width: 100%;">📥 Download Full 2-Page Report (Open & Print as PDF)</a>'
-                st.markdown(href, unsafe_allow_html=True)
+            
+            print_button_html = f"""
+            <div style="display: flex; justify-content: center; width: 100%; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
+                <button id="printPdfBtn" style="
+                    background-color: {OMAHA_RED};
+                    color: {WHITE};
+                    padding: 14px 28px;
+                    font-size: 16px;
+                    font-weight: bold;
+                    border: none;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    width: 50%;
+                    transition: 0.3s;
+                " onmouseover="this.style.backgroundColor='{BLACK}'" onmouseout="this.style.backgroundColor='{OMAHA_RED}'">
+                    🖨️ Print to PDF ({page_selection})
+                </button>
+            </div>
+            <script>
+                document.getElementById('printPdfBtn').addEventListener('click', function() {{
+                    const b64 = "{b64_html}";
+                    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+                    const htmlContent = new TextDecoder('utf-8').decode(bytes);
+                    
+                    const printWin = window.open('', '_blank');
+                    if (printWin) {{
+                        printWin.document.open();
+                        printWin.document.write(htmlContent);
+                        printWin.document.close();
+                        printWin.onload = function() {{
+                            setTimeout(function() {{
+                                printWin.focus();
+                                printWin.print();
+                            }}, 700);
+                        }};
+                    }} else {{
+                        alert("Please allow pop-ups for this site to open the Print to PDF dialog.");
+                    }}
+                }});
+            </script>
+            """
+            components.html(print_button_html, height=80)
